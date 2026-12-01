@@ -61,7 +61,10 @@ fun MainScreen(
         ) {
 
             Text("Seleccionar PDF")
-            Spacer(
+            
+        }
+
+                    Spacer(
     modifier =
     Modifier.height(12.dp)
 )
@@ -78,8 +81,6 @@ Button(
         "Extraer Imágenes"
     )
 }
-
-        }
 
         Spacer(
             modifier = Modifier.height(20.dp)
@@ -237,10 +238,11 @@ SearchResults(
         images =
         uiState.images
     )
-}
-Text(
+    Text(
     text =
     "Total imágenes: ${uiState.images.size}"
 )
+}
+
 }
 
