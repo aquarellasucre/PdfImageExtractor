@@ -481,5 +481,19 @@ text =
 "Total imágenes: ${uiState.images.size}"
 
 ) 
+ImageGallery(
+
+    images =
+        uiState.images,
+
+    selectedId =
+        uiState.selectedImageId,
+
+    onImageSelected = {
+
+        vm.selectImage(it.id)
+
+    }
+)
 }
 }
