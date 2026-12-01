@@ -40,7 +40,17 @@ class PdfViewModel(
         getApplication()
     )
 }
-        
+        private val occurrenceRepository =
+    OccurrenceRepository()
+
+private val nearestResolver =
+    NearestImageResolver()
+
+private val matcher =
+    SearchImageMatcher(
+        occurrenceRepository,
+        nearestResolver
+    )
     val uiState: StateFlow<PdfUiState> =
         _uiState.asStateFlow()
 
