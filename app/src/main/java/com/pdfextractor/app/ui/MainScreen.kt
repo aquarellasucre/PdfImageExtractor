@@ -469,20 +469,6 @@ Modifier.height(8.dp)
 
 ImageGallery(
 
-images =
-
-uiState.images
-
-)
-Text(
-
-text =
-
-"Total imágenes: ${uiState.images.size}"
-
-) 
-ImageGallery(
-
     images =
         uiState.images,
 
@@ -495,5 +481,13 @@ ImageGallery(
 
     }
 )
+Text(
+
+text =
+
+"Total imágenes: ${uiState.images.size}"
+
+) 
+
 }
 }
