@@ -1,5 +1,6 @@
 package com.pdfextractor.app.model
 
+import android.graphics.Bitmap
 import android.net.Uri
 
 data class PdfUiState(
@@ -12,6 +13,10 @@ data class PdfUiState(
 
     val error: String? = null,
 
-    val totalPages: Int = 0
+    val totalPages: Int = 0,
+
+    val currentPage: Int = 0,
+
+    val pageBitmap: Bitmap? = null
 
 )
