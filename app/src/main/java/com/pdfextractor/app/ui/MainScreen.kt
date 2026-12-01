@@ -97,7 +97,16 @@ fun MainScreen(
                 }
             }
         }
+SearchBar {
 
+    vm.searchText(it)
+
+}
+
+Spacer(
+    modifier =
+    Modifier.height(12.dp)
+)
         uiState.pageBitmap?.let {
 
     Spacer(
