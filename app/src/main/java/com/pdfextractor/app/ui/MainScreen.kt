@@ -60,6 +60,23 @@ fun MainScreen(
         ) {
 
             Text("Seleccionar PDF")
+            Spacer(
+    modifier =
+    Modifier.height(12.dp)
+)
+
+Button(
+    onClick = {
+
+        vm.extractImages()
+
+    }
+) {
+
+    Text(
+        "Extraer Imágenes"
+    )
+}
 
         }
 
