@@ -14,6 +14,8 @@ import com.pdfextractor.app.repository.PdfDocumentManager
 import java.io.File
 import com.pdfextractor.app.model.SearchResult
 import com.pdfextractor.app.repository.PdfTextSearcher
+import com.pdfextractor.app.model.ImageRecord
+import com.pdfextractor.app.repository.PdfImageExtractor
 
 class PdfViewModel(
     application: Application
@@ -31,6 +33,13 @@ class PdfViewModel(
 
     private val searcher =
     PdfTextSearcher()
+
+    private val imageExtractor by lazy {
+
+    PdfImageExtractor(
+        getApplication()
+    )
+}
         
     val uiState: StateFlow<PdfUiState> =
         _uiState.asStateFlow()
@@ -170,5 +179,41 @@ class PdfViewModel(
     goToPage(
         result.pageIndex
     )
+}
+    fun extractImages() {
+
+    val path =
+        _uiState.value.localPdfPath
+            ?: return
+
+    viewModelScope.launch {
+
+        try {
+
+            _uiState.value =
+                _uiState.value.copy(
+                    isLoading = true
+                )
+
+            val images =
+                imageExtractor.extractImages(
+                    File(path)
+                )
+
+            _uiState.value =
+                _uiState.value.copy(
+                    images = images,
+                    isLoading = false
+                )
+
+        } catch (e: Exception) {
+
+            _uiState.value =
+                _uiState.value.copy(
+                    isLoading = false,
+                    error = e.message
+                )
+        }
+    }
 }
 }
