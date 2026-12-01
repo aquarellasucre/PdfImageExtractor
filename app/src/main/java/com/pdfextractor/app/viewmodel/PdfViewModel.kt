@@ -101,4 +101,28 @@ class PdfViewModel(
                 }
         }
     }
+
+    fun goToPage(
+    index: Int
+) {
+
+    val manager =
+        pdfManager ?: return
+
+    if(
+        index < 0 ||
+        index >= manager.pageCount()
+    ){
+        return
+    }
+
+    val bitmap =
+        manager.renderPage(index)
+
+    _uiState.value =
+        _uiState.value.copy(
+            currentPage = index,
+            pageBitmap = bitmap
+        )
+}
 }
