@@ -9,19 +9,21 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 
 class MainActivity : ComponentActivity() {
 
-    override fun onCreate(
-        savedInstanceState: Bundle?
-    ) {
+override fun onCreate(
+    savedInstanceState: Bundle?
+) {
 
-        super.onCreate(savedInstanceState)
+    super.onCreate(savedInstanceState)
 
-        setContent {
+    PDFBoxResourceLoader.init(applicationContext)
 
-            MaterialTheme {
+    setContent {
 
-                MainScreen()
+        MaterialTheme {
 
-            }
+            MainScreen()
+
         }
     }
+}
 }
