@@ -4,8 +4,6 @@ data class ImageRecord(
 
     val id: Int,
 
-    val xref: Int,
-
     val page: Int,
 
     val filePath: String,
@@ -14,8 +12,6 @@ data class ImageRecord(
 
     val height: Int,
 
-    val extension: String,
-
-    val hasMask: Boolean
+    val extension: String
 
 )
