@@ -33,10 +33,15 @@ fun ImageGallery(
 
         items(images) { image ->
 
-            Card(
-                modifier =
-                Modifier.padding(6.dp)
-            ) {
+Card(
+    onClick = {
+
+        onImageSelected(image)
+
+    },
+    modifier =
+        Modifier.padding(6.dp)
+) {
 
                 Column {
 
