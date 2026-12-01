@@ -25,6 +25,8 @@ data class PdfUiState(
 
     val images: List<ImageRecord> = emptyList(),
 
-    val selectedImageId: Int? = null
+    val selectedImageId: Int? = null,
+
+    val selectedSearchResult: SearchResult? = null
 
 )

@@ -5,266 +5,132 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pdfextractor.app.model.PdfUiState
+import com.pdfextractor.app.model.SearchResult
+import com.pdfextractor.app.repository.PdfDocumentManager
+import com.pdfextractor.app.repository.PdfImageExtractor
 import com.pdfextractor.app.repository.PdfRepository
+import com.pdfextractor.app.repository.PdfTextSearcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.pdfextractor.app.repository.PdfDocumentManager
 import java.io.File
-import com.pdfextractor.app.model.SearchResult
-import com.pdfextractor.app.repository.PdfTextSearcher
-import com.pdfextractor.app.model.ImageRecord
-import com.pdfextractor.app.repository.PdfImageExtractor
 
-class PdfViewModel(
-    application: Application
-) : AndroidViewModel(application) {
+class PdfViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository =
-        PdfRepository(application)
+    private val repository = PdfRepository(application)
+    private val searcher = PdfTextSearcher()
+    private val imageExtractor by lazy { PdfImageExtractor(getApplication()) }
 
-    private val _uiState =
-        MutableStateFlow(
-            PdfUiState()
-        )
-    private var pdfManager:
-        PdfDocumentManager? = null
+    private val _uiState = MutableStateFlow(PdfUiState())
+    val uiState: StateFlow<PdfUiState> = _uiState.asStateFlow()
 
-    private val searcher =
-    PdfTextSearcher()
+    private var pdfManager: PdfDocumentManager? = null
 
-    private val imageExtractor by lazy {
-
-    PdfImageExtractor(
-        getApplication()
-    )
-}
-        private val occurrenceRepository =
-    OccurrenceRepository()
-
-private val nearestResolver =
-    NearestImageResolver()
-
-private val matcher =
-    SearchImageMatcher(
-        occurrenceRepository,
-        nearestResolver
-    )
-    val uiState: StateFlow<PdfUiState> =
-        _uiState.asStateFlow()
-
-    val occurrences:
-    List<ImageOccurrence>
-
-    private fun loadDocument(
-    path: String
-) {
-
-    try {
-
-        pdfManager?.close()
-
-        pdfManager =
-            PdfDocumentManager(
-                File(path)
-            )
-
-        val pages =
-            pdfManager!!.pageCount()
-
-        val firstPage =
-            pdfManager!!.renderPage(0)
-
-        _uiState.value =
-            _uiState.value.copy(
+    private fun loadDocument(path: String) {
+        try {
+            pdfManager?.close()
+            val manager = PdfDocumentManager(File(path))
+            pdfManager = manager
+            val pages = manager.pageCount()
+            val firstPage = if (pages > 0) manager.renderPage(0) else null
+            _uiState.value = _uiState.value.copy(
                 totalPages = pages,
                 currentPage = 0,
-                pageBitmap = firstPage
+                pageBitmap = firstPage,
+                error = null
             )
-
-    } catch (e: Exception) {
-
-        _uiState.value =
-            _uiState.value.copy(
-                error = e.message
-            )
+        } catch (e: Exception) {
+            _uiState.value = _uiState.value.copy(error = e.message ?: "No se pudo abrir el PDF")
+        }
     }
-}
 
-    fun openPdf(
-        uri: Uri
-    ) {
-
+    fun openPdf(uri: Uri) {
         viewModelScope.launch {
-
-            _uiState.value =
-                _uiState.value.copy(
-                    isLoading = true,
-                    error = null
-                )
-
-            repository
-                .copyPdfToCache(uri)
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            repository.copyPdfToCache(uri)
                 .onSuccess { file ->
-
-                    _uiState.value =
-                        _uiState.value.copy(
-                            selectedPdfUri = uri,
-                            localPdfPath = file.absolutePath,
-                            isLoading = false
-                        )
-                        loadDocument(
-                            file.absolutePath
-                        )
+                    _uiState.value = _uiState.value.copy(
+                        selectedPdfUri = uri,
+                        localPdfPath = file.absolutePath,
+                        isLoading = false,
+                        searchQuery = "",
+                        searchResults = emptyList(),
+                        images = emptyList(),
+                        selectedImageId = null,
+                        selectedSearchResult = null
+                    )
+                    loadDocument(file.absolutePath)
                 }
-                .onFailure {
-
-                    _uiState.value =
-                        _uiState.value.copy(
-                            isLoading = false,
-                            error = it.message
-                        )
+                .onFailure { error ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        error = error.message ?: "No se pudo copiar el PDF"
+                    )
                 }
         }
     }
 
-    fun goToPage(
-    index: Int
-) {
-
-    val manager =
-        pdfManager ?: return
-
-    if(
-        index < 0 ||
-        index >= manager.pageCount()
-    ){
-        return
-    }
-
-    val bitmap =
-        manager.renderPage(index)
-
-    _uiState.value =
-        _uiState.value.copy(
-            currentPage = index,
-            pageBitmap = bitmap
-        )
-}
-    fun searchText(
-    query: String
-) {
-
-    val path =
-        _uiState.value.localPdfPath
-            ?: return
-
-    viewModelScope.launch {
-
+    fun goToPage(index: Int) {
+        val manager = pdfManager ?: return
+        if (index !in 0 until manager.pageCount()) return
         try {
-
-            val results =
-                searcher.search(
-                    File(path),
-                    query
-                )
-
-            _uiState.value =
-                _uiState.value.copy(
-                    searchQuery = query,
-                    searchResults = results
-                )
-
+            _uiState.value = _uiState.value.copy(
+                currentPage = index,
+                pageBitmap = manager.renderPage(index)
+            )
         } catch (e: Exception) {
-
-            _uiState.value =
-                _uiState.value.copy(
-                    error = e.message
-                )
+            _uiState.value = _uiState.value.copy(error = e.message)
         }
     }
-}
-    fun openSearchResult(
-    result: SearchResult
-) {
 
-    goToPage(
-        result.pageIndex
-    )
-}
+    fun searchText(query: String) {
+        val path = _uiState.value.localPdfPath ?: return
+        viewModelScope.launch {
+            try {
+                val results = if (query.isBlank()) emptyList() else searcher.search(File(path), query)
+                _uiState.value = _uiState.value.copy(searchQuery = query, searchResults = results)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = e.message)
+            }
+        }
+    }
+
+    fun openSearchResult(result: SearchResult) {
+        _uiState.value = _uiState.value.copy(selectedSearchResult = result)
+        goToPage(result.pageIndex)
+    }
+
     fun extractImages() {
-
-    val path =
-        _uiState.value.localPdfPath
-            ?: return
-
-    viewModelScope.launch {
-
-        try {
-
-            _uiState.value =
-                _uiState.value.copy(
-                    isLoading = true
-                )
-
-            val images =
-                imageExtractor.extractImages(
-                    File(path)
-                )
-
-            _uiState.value =
-                _uiState.value.copy(
-                    images = images,
-                    isLoading = false
-                )
-
-        } catch (e: Exception) {
-
-            _uiState.value =
-                _uiState.value.copy(
+        val path = _uiState.value.localPdfPath ?: return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            try {
+                val images = imageExtractor.extractImages(File(path))
+                _uiState.value = _uiState.value.copy(images = images, isLoading = false)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    error = e.message
+                    error = e.message ?: "Error al extraer imágenes"
                 )
+            }
         }
     }
-}
-    fun selectImage(
-    imageId: Int
-) {
 
-    _uiState.value =
-        _uiState.value.copy(
-            selectedImageId = imageId
-        )
-}
-    fun selectSearchResult(
+    fun selectImage(imageId: Int) {
+        _uiState.value = _uiState.value.copy(selectedImageId = imageId)
+    }
 
-    result: SearchResult
+    fun selectSearchResult(result: SearchResult) {
+        // Search results currently identify the matching page. Positional image matching
+        // will be enabled once image occurrences are collected with page coordinates.
+        _uiState.value = _uiState.value.copy(selectedSearchResult = result)
+        goToPage(result.pageIndex)
+    }
 
-) {
-
-    val nearest =
-
-        matcher.findNearestImage(
-
-            result,
-
-            _uiState.value.occurrences
-        )
-
-    _uiState.value =
-        _uiState.value.copy(
-
-            selectedSearchResult =
-                result,
-
-            selectedImageId =
-                nearest?.imageId
-        )
-
-    goToPage(
-        result.pageIndex
-    )
-}
+    override fun onCleared() {
+        pdfManager?.close()
+        pdfManager = null
+        super.onCleared()
+    }
 }

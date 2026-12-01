@@ -57,15 +57,6 @@ class NearestImageResolver {
                     imageRect
                 )
 
-                val nearestImage =
-    resolver.resolve(
-
-        textRect,
-
-        imageOccurrences
-
-    )
-
             val score =
                 if (verticalOverlap > 0f) {
 
