@@ -107,6 +107,17 @@ Spacer(
     modifier =
     Modifier.height(12.dp)
 )
+SearchResults(
+
+    results =
+    uiState.searchResults,
+
+    onClick = {
+
+        vm.openSearchResult(it)
+
+    }
+)
         uiState.pageBitmap?.let {
 
     Spacer(
