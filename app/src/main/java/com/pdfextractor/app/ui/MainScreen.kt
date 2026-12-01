@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdfextractor.app.viewmodel.PdfViewModel
 import com.pdfextractor.app.ui.PdfViewer
+import com.pdfextractor.app.ui.ImageGallery
 
 @Composable
 fun MainScreen(
@@ -213,4 +214,28 @@ SearchResults(
     }
 }
     }
+}
+if (
+    uiState.images.isNotEmpty()
+) {
+
+    Spacer(
+        modifier =
+        Modifier.height(20.dp)
+    )
+
+    Text(
+        text =
+        "Imágenes Encontradas"
+    )
+
+    Spacer(
+        modifier =
+        Modifier.height(8.dp)
+    )
+
+    ImageGallery(
+        images =
+        uiState.images
+    )
 }
