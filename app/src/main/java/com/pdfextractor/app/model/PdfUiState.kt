@@ -19,4 +19,8 @@ data class PdfUiState(
 
     val pageBitmap: Bitmap? = null
 
+    val searchQuery: String = "",
+
+    val searchResults: List<SearchResult> = emptyList()
+
 )
