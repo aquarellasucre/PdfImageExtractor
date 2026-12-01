@@ -1,0 +1,111 @@
+package com.pdfextractor.app.repository
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.pdfextractor.app.model.ImageRecord
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.graphics.PDXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+
+class PdfImageExtractor(
+    private val context: Context
+) {
+
+    suspend fun extractImages(
+        pdfFile: File
+    ): List<ImageRecord> {
+
+        return withContext(Dispatchers.IO) {
+
+            val results =
+                mutableListOf<ImageRecord>()
+
+            val outputDir =
+                File(
+                    context.cacheDir,
+                    "pdf_images"
+                )
+
+            if (!outputDir.exists()) {
+                outputDir.mkdirs()
+            }
+
+            val document =
+                PDDocument.load(pdfFile)
+
+            try {
+
+                var imageIndex = 1
+
+                for (
+                    pageIndex in 0 until document.numberOfPages
+                ) {
+
+                    val page =
+                        document.getPage(pageIndex)
+
+                    val resources =
+                        page.resources
+
+                    for (name in resources.xObjectNames) {
+
+                        val xObject: PDXObject =
+                            resources.getXObject(name)
+
+                        if (
+                            xObject is PDImageXObject
+                        ) {
+
+                            val bitmap =
+                                xObject.image
+
+                            val file =
+                                File(
+                                    outputDir,
+                                    "img_$imageIndex.png"
+                                )
+
+                            FileOutputStream(file).use {
+
+                                bitmap.compress(
+                                    Bitmap.CompressFormat.PNG,
+                                    100,
+                                    it
+                                )
+                            }
+
+                            results.add(
+                                ImageRecord(
+                                    id = imageIndex,
+                                    page = pageIndex + 1,
+                                    filePath =
+                                    file.absolutePath,
+                                    width =
+                                    bitmap.width,
+                                    height =
+                                    bitmap.height,
+                                    extension = "png"
+                                )
+                            )
+
+                            imageIndex++
+                        }
+                    }
+                }
+
+            } finally {
+
+                document.close()
+
+            }
+
+            results
+        }
+    }
+}
