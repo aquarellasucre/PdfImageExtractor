@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.pdfextractor.app.repository.PdfDocumentManager
 import java.io.File
+import com.pdfextractor.app.model.SearchResult
+import com.pdfextractor.app.repository.PdfTextSearcher
 
 class PdfViewModel(
     application: Application
@@ -26,6 +28,9 @@ class PdfViewModel(
         )
     private var pdfManager:
         PdfDocumentManager? = null
+
+    private val searcher =
+    PdfTextSearcher()
         
     val uiState: StateFlow<PdfUiState> =
         _uiState.asStateFlow()
@@ -124,5 +129,46 @@ class PdfViewModel(
             currentPage = index,
             pageBitmap = bitmap
         )
+}
+    fun searchText(
+    query: String
+) {
+
+    val path =
+        _uiState.value.localPdfPath
+            ?: return
+
+    viewModelScope.launch {
+
+        try {
+
+            val results =
+                searcher.search(
+                    File(path),
+                    query
+                )
+
+            _uiState.value =
+                _uiState.value.copy(
+                    searchQuery = query,
+                    searchResults = results
+                )
+
+        } catch (e: Exception) {
+
+            _uiState.value =
+                _uiState.value.copy(
+                    error = e.message
+                )
+        }
+    }
+}
+    fun openSearchResult(
+    result: SearchResult
+) {
+
+    goToPage(
+        result.pageIndex
+    )
 }
 }
