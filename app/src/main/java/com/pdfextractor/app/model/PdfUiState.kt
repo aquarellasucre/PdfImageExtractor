@@ -21,7 +21,7 @@ data class PdfUiState(
 
     val searchQuery: String = "",
 
-    val searchResults: List<SearchResult> = emptyList()
+    val searchResults: List<SearchResult> = emptyList(),
 
     val images: List<ImageRecord> = emptyList()
 
