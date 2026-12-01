@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdfextractor.app.viewmodel.PdfViewModel
+import com.pdfextractor.app.ui.PdfViewer
 
 @Composable
 fun MainScreen(
@@ -97,6 +98,17 @@ fun MainScreen(
             }
         }
 
+        uiState.pageBitmap?.let {
+
+    Spacer(
+        modifier =
+        Modifier.height(20.dp)
+    )
+
+    PdfViewer(it)
+
+}
+        
         uiState.error?.let {
 
             Spacer(
@@ -110,5 +122,58 @@ fun MainScreen(
                 MaterialTheme.colorScheme.error
             )
         }
+        if(uiState.totalPages > 0){
+
+    Spacer(
+        modifier =
+        Modifier.height(12.dp)
+    )
+
+    Row {
+
+        Button(
+            onClick = {
+
+                vm.goToPage(
+                    uiState.currentPage - 1
+                )
+
+            }
+        ) {
+
+            Text("←")
+
+        }
+
+        Spacer(
+            modifier =
+            Modifier.width(12.dp)
+        )
+
+        Text(
+            text =
+            "${uiState.currentPage + 1} / ${uiState.totalPages}"
+        )
+
+        Spacer(
+            modifier =
+            Modifier.width(12.dp)
+        )
+
+        Button(
+            onClick = {
+
+                vm.goToPage(
+                    uiState.currentPage + 1
+                )
+
+            }
+        ) {
+
+            Text("→")
+
+        }
+    }
+}
     }
 }
