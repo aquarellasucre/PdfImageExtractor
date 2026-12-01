@@ -239,3 +239,7 @@ if (
         uiState.images
     )
 }
+Text(
+    text =
+    "Total imágenes: ${uiState.images.size}"
+)
