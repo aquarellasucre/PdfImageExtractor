@@ -16,7 +16,11 @@ import com.pdfextractor.app.model.ImageRecord
 @Composable
 fun ImageGallery(
 
-    images: List<ImageRecord>
+    images: List<ImageRecord>,
+
+    selectedId: Int?,
+
+    onImageSelected: (ImageRecord) -> Unit
 
 ) {
 
