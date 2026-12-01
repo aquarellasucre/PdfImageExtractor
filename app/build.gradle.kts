@@ -96,5 +96,7 @@ dependencies {
         "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1"
     )
 
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+
 
 }
