@@ -54,6 +54,9 @@ private val matcher =
     val uiState: StateFlow<PdfUiState> =
         _uiState.asStateFlow()
 
+    val occurrences:
+    List<ImageOccurrence>
+
     private fun loadDocument(
     path: String
 ) {
@@ -234,5 +237,34 @@ private val matcher =
         _uiState.value.copy(
             selectedImageId = imageId
         )
+}
+    fun selectSearchResult(
+
+    result: SearchResult
+
+) {
+
+    val nearest =
+
+        matcher.findNearestImage(
+
+            result,
+
+            _uiState.value.occurrences
+        )
+
+    _uiState.value =
+        _uiState.value.copy(
+
+            selectedSearchResult =
+                result,
+
+            selectedImageId =
+                nearest?.imageId
+        )
+
+    goToPage(
+        result.pageIndex
+    )
 }
 }
