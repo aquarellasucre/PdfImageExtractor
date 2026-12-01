@@ -216,4 +216,13 @@ class PdfViewModel(
         }
     }
 }
+    fun selectImage(
+    imageId: Int
+) {
+
+    _uiState.value =
+        _uiState.value.copy(
+            selectedImageId = imageId
+        )
+}
 }
