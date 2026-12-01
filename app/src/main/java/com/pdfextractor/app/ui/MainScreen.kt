@@ -214,8 +214,7 @@ SearchResults(
     }
 }
     }
-}
-if (
+    if (
     uiState.images.isNotEmpty()
 ) {
 
@@ -243,3 +242,5 @@ Text(
     text =
     "Total imágenes: ${uiState.images.size}"
 )
+}
+
