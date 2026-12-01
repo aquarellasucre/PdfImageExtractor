@@ -96,9 +96,5 @@ dependencies {
         "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1"
     )
 
-    // MuPDF
-    implementation(
-        "com.artifex.mupdf:viewer:1.24.11"
-    )
 
 }
