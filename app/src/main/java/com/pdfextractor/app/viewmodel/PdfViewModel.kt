@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.pdfextractor.app.repository.PdfDocumentManager
+import java.io.File
 
 class PdfViewModel(
     application: Application
@@ -22,9 +24,46 @@ class PdfViewModel(
         MutableStateFlow(
             PdfUiState()
         )
-
+    private var pdfManager:
+        PdfDocumentManager? = null
+        
     val uiState: StateFlow<PdfUiState> =
         _uiState.asStateFlow()
+
+    private fun loadDocument(
+    path: String
+) {
+
+    try {
+
+        pdfManager?.close()
+
+        pdfManager =
+            PdfDocumentManager(
+                File(path)
+            )
+
+        val pages =
+            pdfManager!!.pageCount()
+
+        val firstPage =
+            pdfManager!!.renderPage(0)
+
+        _uiState.value =
+            _uiState.value.copy(
+                totalPages = pages,
+                currentPage = 0,
+                pageBitmap = firstPage
+            )
+
+    } catch (e: Exception) {
+
+        _uiState.value =
+            _uiState.value.copy(
+                error = e.message
+            )
+    }
+}
 
     fun openPdf(
         uri: Uri
@@ -47,6 +86,9 @@ class PdfViewModel(
                             selectedPdfUri = uri,
                             localPdfPath = file.absolutePath,
                             isLoading = false
+                        )
+                        loadDocument(
+                            file.absolutePath
                         )
                 }
                 .onFailure {
