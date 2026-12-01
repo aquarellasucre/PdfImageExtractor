@@ -6,12 +6,6 @@ data class ImageOccurrence(
 
     val pageIndex: Int,
 
-    val left: Float,
-
-    val top: Float,
-
-    val right: Float,
-
-    val bottom: Float
+    val rect: PdfRect
 
 )
