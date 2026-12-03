@@ -67,10 +67,10 @@ class PdfImageExtractor(
                             val bitmap =
                                 xObject.image
 
-                            if (
-                                bitmap.width < 150 ||
-                                bitmap.height < 150
-                            ) {
+                            val area =
+                                bitmap.width * bitmap.height
+
+                            if (area < 100000) {
                                 continue
                             }
 
