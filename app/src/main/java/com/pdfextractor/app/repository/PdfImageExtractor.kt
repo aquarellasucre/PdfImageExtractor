@@ -26,7 +26,7 @@ class PdfImageExtractor(
 
             val outputDir =
                 File(
-                    context.cacheDir,
+                    context.getExternalFilesDir(null),
                     "pdf_images"
                 )
 
