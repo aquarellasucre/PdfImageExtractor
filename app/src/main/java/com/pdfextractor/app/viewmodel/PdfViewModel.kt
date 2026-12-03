@@ -1,8 +1,11 @@
 package com.pdfextractor.app.viewmodel
 
 import android.app.Application
+import android.content.ContentValues
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pdfextractor.app.model.PdfUiState
@@ -158,6 +161,33 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
             )
     }
 
+    private fun detectImageFormat(file: File): Pair<String, String> {
+        val header = ByteArray(12)
+        val read = file.inputStream().use { it.read(header) }
+        if (read >= 3 && header[0] == 0xFF.toByte() && header[1] == 0xD8.toByte() && header[2] == 0xFF.toByte()) {
+            return "jpg" to "image/jpeg"
+        }
+        if (read >= 8 &&
+            header[0] == 0x89.toByte() && header[1] == 0x50.toByte() &&
+            header[2] == 0x4E.toByte() && header[3] == 0x47.toByte()
+        ) {
+            return "png" to "image/png"
+        }
+        if (read >= 12 &&
+            header[0] == 'R'.code.toByte() && header[1] == 'I'.code.toByte() &&
+            header[2] == 'F'.code.toByte() && header[3] == 'F'.code.toByte() &&
+            header[8] == 'W'.code.toByte() && header[9] == 'E'.code.toByte() &&
+            header[10] == 'B'.code.toByte() && header[11] == 'P'.code.toByte()
+        ) {
+            return "webp" to "image/webp"
+        }
+        return when (file.extension.lowercase()) {
+            "jpg", "jpeg" -> "jpg" to "image/jpeg"
+            "webp" -> "webp" to "image/webp"
+            else -> "png" to "image/png"
+        }
+    }
+
     fun exportSelectedImage() {
         val state = _uiState.value
         val selected = state.selectedImage
@@ -171,30 +201,55 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
                 exportMessage = null
             )
             try {
-                val savedPath = withContext(Dispatchers.IO) {
+                val savedLocation = withContext(Dispatchers.IO) {
                     val source = File(selected.filePath)
                     require(source.exists()) { "El archivo de imagen no existe" }
 
-                    val appContext = getApplication<Application>()
-                    val baseDir = appContext.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-                        ?: appContext.filesDir
-                    val targetDir = File(baseDir, "exported_images").apply {
-                        if (!exists()) mkdirs()
-                    }
-                    val dest = File(targetDir, source.name)
+                    val (ext, mimeType) = detectImageFormat(source)
+                    val baseName = source.nameWithoutExtension.ifBlank { "imagen_${selected.id}" }
+                    val fileName = "$baseName.$ext"
 
-                    source.inputStream().use { input ->
-                        dest.outputStream().use { output ->
-                            input.copyTo(output)
+                    val resolver = getApplication<Application>().contentResolver
+                    val values = ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                        put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            put(
+                                MediaStore.Images.Media.RELATIVE_PATH,
+                                "${Environment.DIRECTORY_PICTURES}/PDFExtractor"
+                            )
+                            put(MediaStore.Images.Media.IS_PENDING, 1)
                         }
                     }
-                    dest.absolutePath
+
+                    val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                    val itemUri = resolver.insert(collection, values)
+                        ?: error("No se pudo registrar la imagen en Galería")
+
+                    try {
+                        resolver.openOutputStream(itemUri)?.use { output ->
+                            source.inputStream().use { input ->
+                                input.copyTo(output)
+                            }
+                        } ?: error("No se pudo abrir el archivo de destino")
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            values.clear()
+                            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                            resolver.update(itemUri, values, null, null)
+                        }
+                    } catch (e: Exception) {
+                        resolver.delete(itemUri, null, null)
+                        throw e
+                    }
+
+                    "${Environment.DIRECTORY_PICTURES}/PDFExtractor/$fileName"
                 }
 
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    exportedImagePath = savedPath,
-                    exportMessage = "Imagen guardada en: $savedPath",
+                    exportedImagePath = savedLocation,
+                    exportMessage = "Guardado en Galería: $savedLocation",
                     error = null
                 )
             } catch (e: Exception) {
