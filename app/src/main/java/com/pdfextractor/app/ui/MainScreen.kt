@@ -90,12 +90,18 @@ fun MainScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        SearchResults(
-            results = uiState.searchResults,
-            onClick = {
-                vm.openSearchResult(it)
-            }
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 260.dp)
+        ) {
+            SearchResults(
+                results = uiState.searchResults,
+                onClick = {
+                    vm.openSearchResult(it)
+                }
+            )
+        }
 
         uiState.pageBitmap?.let {
             Spacer(modifier = Modifier.height(20.dp))
@@ -152,7 +158,9 @@ fun MainScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Box(
-                modifier = Modifier.height(600.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(600.dp)
             ) {
                 ImageGallery(
                     images = uiState.images,
