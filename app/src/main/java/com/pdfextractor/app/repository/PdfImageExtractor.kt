@@ -1,7 +1,8 @@
+
 package com.pdfextractor.app.repository
 
 import android.content.Context
-import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import android.util.Log
 import com.pdfextractor.app.model.ImageRecord
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -22,17 +23,12 @@ class PdfImageExtractor(
 
         return withContext(Dispatchers.IO) {
 
-            val results =
-                mutableListOf<ImageRecord>()
+            val results = mutableListOf<ImageRecord>()
 
             val baseDir =
                 context.getExternalFilesDir(null) ?: context.filesDir
 
-            val outputDir =
-                File(
-                    baseDir,
-                    "pdf_images"
-                )
+            val outputDir = File(baseDir, "pdf_images")
 
             if (!outputDir.exists()) {
                 outputDir.mkdirs()
@@ -42,45 +38,44 @@ class PdfImageExtractor(
                 }
             }
 
-            val document =
-                PDDocument.load(pdfFile)
+            val document = PDDocument.load(pdfFile)
 
             try {
 
                 var imageIndex = 1
 
-                for (
-                    pageIndex in 0 until document.numberOfPages
-                ) {
+                for (pageIndex in 0 until document.numberOfPages) {
 
-                    val page =
-                        document.getPage(pageIndex)
+                    val page = document.getPage(pageIndex)
 
-                    val resources =
-                        page.resources
+                    val resources = page.resources
 
                     for (name in resources.xObjectNames) {
 
                         val xObject: PDXObject =
                             resources.getXObject(name)
 
-                        if (
-                            xObject is PDImageXObject
-                        ) {
-                            val suffix =
-                                xObject.suffix ?: "png"
+                        if (xObject is PDImageXObject) {
+
+                            val originalWidth = xObject.width
+                            val originalHeight = xObject.height
 
                             val area =
-                                xObject.width.toLong() * xObject.height.toLong()
+                                originalWidth.toLong() * originalHeight.toLong()
 
                             Log.d(
                                 "PDFIMG",
-                                "Pagina=${pageIndex + 1} xObject=$name ${xObject.width}x${xObject.height} area=$area ext=$suffix"
+                                "Pagina=${pageIndex + 1} " +
+                                    "xObject=$name " +
+                                    "${originalWidth}x${originalHeight} " +
+                                    "area=$area " +
+                                    "SMask=${xObject.getSoftMask() != null}"
                             )
 
+                            // Filtros originales
                             if (
-                                xObject.width < 120 ||
-                                xObject.height < 120
+                                originalWidth < 120 ||
+                                originalHeight < 120
                             ) {
                                 continue
                             }
@@ -89,44 +84,70 @@ class PdfImageExtractor(
                                 continue
                             }
 
-                            val file =
-                                File(
+                            // Obtener imagen procesada por PDFBox.
+                            // getImage() aplica automáticamente:
+                            // - Soft Mask (SMask)
+                            // - Máscaras explícitas
+                            // - Transparencias
+                            // - Corrección Matte cuando corresponde
+
+                            val bitmap: Bitmap =
+                                xObject.getImage()
+
+                            try {
+
+                                val finalWidth = bitmap.width
+                                val finalHeight = bitmap.height
+
+                                // PNG conserva el canal alfa y las
+                                // transparencias de las sombras suaves.
+                                val file = File(
                                     outputDir,
-                                    "img_$imageIndex.$suffix"
+                                    "img_$imageIndex.png"
                                 )
 
-                            xObject.stream.createInputStream().use { input ->
                                 FileOutputStream(file).use { output ->
-                                    input.copyTo(output)
+
+                                    val saved = bitmap.compress(
+                                        Bitmap.CompressFormat.PNG,
+                                        100,
+                                        output
+                                    )
+
+                                    if (!saved) {
+                                        throw IllegalStateException(
+                                            "No se pudo guardar la imagen $imageIndex"
+                                        )
+                                    }
+
+                                    output.flush()
                                 }
-                            }
 
-                            val bounds =
-                                BitmapFactory.Options().apply {
-                                    inJustDecodeBounds = true
-                                }
-                            BitmapFactory.decodeFile(file.absolutePath, bounds)
-
-                            val finalWidth =
-                                if (bounds.outWidth > 0) bounds.outWidth else xObject.width
-                            val finalHeight =
-                                if (bounds.outHeight > 0) bounds.outHeight else xObject.height
-
-                            results.add(
-                                ImageRecord(
-                                    id = imageIndex,
-                                    page = pageIndex + 1,
-                                    filePath =
-                                    file.absolutePath,
-                                    width =
-                                    finalWidth,
-                                    height =
-                                    finalHeight,
-                                    extension = suffix
+                                results.add(
+                                    ImageRecord(
+                                        id = imageIndex,
+                                        page = pageIndex + 1,
+                                        filePath = file.absolutePath,
+                                        width = finalWidth,
+                                        height = finalHeight,
+                                        extension = "png"
+                                    )
                                 )
-                            )
 
-                            imageIndex++
+                                Log.d(
+                                    "PDFIMG",
+                                    "Imagen guardada: ${file.name} " +
+                                        "${finalWidth}x${finalHeight} " +
+                                        "alpha=${bitmap.hasAlpha()} " +
+                                        "bytes=${file.length()}"
+                                )
+
+                                imageIndex++
+
+                            } finally {
+                                // No reciclar bitmap:
+                                // PDFBox puede mantenerlo en caché.
+                            }
                         }
                     }
                 }
