@@ -169,6 +169,20 @@ fun MainScreen(
                         vm.selectImage(it.id)
                     }
                 )
+                if (uiState.selectedImageId != null) {
+
+                    Spacer(
+                        modifier = Modifier.height(12.dp)
+                    )
+                
+                    Button(
+                        onClick = {
+                            vm.exportSelectedImage()
+                        }
+                    ) {
+                        Text("Guardar Imagen")
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
