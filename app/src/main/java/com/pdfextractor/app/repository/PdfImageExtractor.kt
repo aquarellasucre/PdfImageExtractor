@@ -2,6 +2,7 @@ package com.pdfextractor.app.repository
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.util.Log
 import com.pdfextractor.app.model.ImageRecord
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.graphics.PDXObject
@@ -25,7 +26,7 @@ class PdfImageExtractor(
                 mutableListOf<ImageRecord>()
 
             val baseDir =
-                context.getExternalFilesDir(null) ?: context.getExternalFilesDir(null)
+                context.getExternalFilesDir(null) ?: context.filesDir
 
             val outputDir =
                 File(
@@ -66,6 +67,16 @@ class PdfImageExtractor(
                         if (
                             xObject is PDImageXObject
                         ) {
+                            val suffix =
+                                xObject.suffix ?: "png"
+
+                            val area =
+                                xObject.width.toLong() * xObject.height.toLong()
+
+                            Log.d(
+                                "PDFIMG",
+                                "Pagina=${pageIndex + 1} xObject=$name ${xObject.width}x${xObject.height} area=$area ext=$suffix"
+                            )
 
                             if (
                                 xObject.width < 120 ||
@@ -74,15 +85,9 @@ class PdfImageExtractor(
                                 continue
                             }
 
-                            val area =
-                                xObject.width.toLong() * xObject.height.toLong()
-
                             if (area < 100000L) {
                                 continue
                             }
-
-                            val suffix =
-                                xObject.suffix ?: "png"
 
                             val file =
                                 File(
