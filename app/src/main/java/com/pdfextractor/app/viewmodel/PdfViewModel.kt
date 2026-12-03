@@ -117,8 +117,21 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun selectImage(imageId: Int) {
-        _uiState.value = _uiState.value.copy(selectedImageId = imageId)
+    fun selectImage(
+        imageId: Int
+    ) {
+    
+        val image =
+            _uiState.value.images
+                .find {
+                    it.id == imageId
+                }
+    
+        _uiState.value =
+            _uiState.value.copy(
+                selectedImageId = imageId,
+                selectedImage = image
+            )
     }
 
     fun selectSearchResult(result: SearchResult) {
