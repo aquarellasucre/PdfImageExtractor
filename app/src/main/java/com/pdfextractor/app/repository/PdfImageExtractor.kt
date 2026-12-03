@@ -24,9 +24,12 @@ class PdfImageExtractor(
             val results =
                 mutableListOf<ImageRecord>()
 
+            val baseDir =
+                context.getExternalFilesDir(null) ?: context.cacheDir
+
             val outputDir =
                 File(
-                    context.getExternalFilesDir(null),
+                    baseDir,
                     "pdf_images"
                 )
 
@@ -63,6 +66,13 @@ class PdfImageExtractor(
                         if (
                             xObject is PDImageXObject
                         ) {
+
+                            if (
+                                xObject.width < 120 ||
+                                xObject.height < 120
+                            ) {
+                                continue
+                            }
 
                             val area =
                                 xObject.width.toLong() * xObject.height.toLong()
