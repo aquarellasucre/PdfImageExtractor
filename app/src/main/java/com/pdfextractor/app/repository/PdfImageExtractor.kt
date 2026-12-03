@@ -77,18 +77,21 @@ class PdfImageExtractor(
         results
     }
 
-    private fun pdImageToBitmap(xObject: PDImageXObject): Bitmap? {
-        return try {
-            // Convertir el stream del PDImageXObject a bytes y decodificar bitmap
-            ByteArrayOutputStream().use { baos ->
-                xObject.image.write2OutputStream(baos)
-                val bytes = baos.toByteArray()
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            }
-        } catch (e: Exception) {
-            null
-        }
+private fun pdImageToBitmap(xObject: PDImageXObject): Bitmap? {
+    return try {
+        val image: BufferedImage = xObject.image  // <-- no write2OutputStream
+        val baos = ByteArrayOutputStream()
+
+        // El formato real puede variar; PNG suele preservar mejor
+        ImageIO.write(image, "png", baos)
+
+        val bytes = baos.toByteArray()
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    } catch (e: Exception) {
+        e.printStackTrace()
+        null
     }
+}
 
     /**
      * Remueve fondo asumiendo fondo claro (blanco/crema).
