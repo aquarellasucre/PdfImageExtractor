@@ -2,9 +2,7 @@ package com.pdfextractor.app.repository
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import com.pdfextractor.app.model.ImageRecord
-import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.graphics.PDXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
@@ -34,6 +32,10 @@ class PdfImageExtractor(
 
             if (!outputDir.exists()) {
                 outputDir.mkdirs()
+            } else {
+                outputDir.listFiles()?.forEach {
+                    it.delete()
+                }
             }
 
             val document =
