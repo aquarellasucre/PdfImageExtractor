@@ -1,7 +1,7 @@
 package com.pdfextractor.app.repository
 
 import android.content.Context
-import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import com.pdfextractor.app.model.ImageRecord
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.graphics.PDXObject
@@ -64,30 +64,38 @@ class PdfImageExtractor(
                             xObject is PDImageXObject
                         ) {
 
-                            val bitmap =
-                                xObject.image
-
                             val area =
-                                bitmap.width * bitmap.height
+                                xObject.width.toLong() * xObject.height.toLong()
 
-                            if (area < 100000) {
+                            if (area < 100000L) {
                                 continue
                             }
+
+                            val suffix =
+                                xObject.suffix ?: "png"
 
                             val file =
                                 File(
                                     outputDir,
-                                    "img_$imageIndex.png"
+                                    "img_$imageIndex.$suffix"
                                 )
 
-                            FileOutputStream(file).use {
-
-                                bitmap.compress(
-                                    Bitmap.CompressFormat.PNG,
-                                    100,
-                                    it
-                                )
+                            xObject.stream.createInputStream().use { input ->
+                                FileOutputStream(file).use { output ->
+                                    input.copyTo(output)
+                                }
                             }
+
+                            val bounds =
+                                BitmapFactory.Options().apply {
+                                    inJustDecodeBounds = true
+                                }
+                            BitmapFactory.decodeFile(file.absolutePath, bounds)
+
+                            val finalWidth =
+                                if (bounds.outWidth > 0) bounds.outWidth else xObject.width
+                            val finalHeight =
+                                if (bounds.outHeight > 0) bounds.outHeight else xObject.height
 
                             results.add(
                                 ImageRecord(
@@ -96,10 +104,10 @@ class PdfImageExtractor(
                                     filePath =
                                     file.absolutePath,
                                     width =
-                                    bitmap.width,
+                                    finalWidth,
                                     height =
-                                    bitmap.height,
-                                    extension = "png"
+                                    finalHeight,
+                                    extension = suffix
                                 )
                             )
 
