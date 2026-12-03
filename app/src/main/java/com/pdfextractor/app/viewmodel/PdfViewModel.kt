@@ -2,6 +2,7 @@ package com.pdfextractor.app.viewmodel
 
 import android.app.Application
 import android.net.Uri
+import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pdfextractor.app.model.PdfUiState
@@ -10,10 +11,12 @@ import com.pdfextractor.app.repository.PdfDocumentManager
 import com.pdfextractor.app.repository.PdfImageExtractor
 import com.pdfextractor.app.repository.PdfRepository
 import com.pdfextractor.app.repository.PdfTextSearcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class PdfViewModel(application: Application) : AndroidViewModel(application) {
@@ -58,6 +61,7 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
                         searchResults = emptyList(),
                         images = emptyList(),
                         selectedImageId = null,
+                        selectedImage = null,
                         selectedSearchResult = null
                     )
                     loadDocument(file.absolutePath)
@@ -107,7 +111,12 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             try {
                 val images = imageExtractor.extractImages(File(path))
-                _uiState.value = _uiState.value.copy(images = images, isLoading = false)
+                _uiState.value = _uiState.value.copy(
+                    images = images,
+                    selectedImageId = null,
+                    selectedImage = null,
+                    isLoading = false
+                )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
@@ -120,18 +129,59 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
     fun selectImage(
         imageId: Int
     ) {
-    
         val image =
             _uiState.value.images
                 .find {
                     it.id == imageId
                 }
-    
+
         _uiState.value =
             _uiState.value.copy(
                 selectedImageId = imageId,
                 selectedImage = image
             )
+    }
+
+    fun exportSelectedImage() {
+        val state = _uiState.value
+        val selected = state.selectedImage
+            ?: state.selectedImageId?.let { id -> state.images.find { it.id == id } }
+            ?: return
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            try {
+                val savedPath = withContext(Dispatchers.IO) {
+                    val source = File(selected.filePath)
+                    require(source.exists()) { "El archivo de imagen no existe" }
+
+                    val appContext = getApplication<Application>()
+                    val baseDir = appContext.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+                        ?: appContext.filesDir
+                    val targetDir = File(baseDir, "exported_images").apply {
+                        if (!exists()) mkdirs()
+                    }
+                    val dest = File(targetDir, source.name)
+
+                    source.inputStream().use { input ->
+                        dest.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    dest.absolutePath
+                }
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = null
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = e.message ?: "No se pudo exportar la imagen"
+                )
+            }
+        }
     }
 
     fun selectSearchResult(result: SearchResult) {
