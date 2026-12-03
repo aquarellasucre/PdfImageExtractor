@@ -19,136 +19,161 @@ class PdfImageExtractor(
 
     suspend fun extractImages(
         pdfFile: File
-    ): List<ImageRecord> = withContext(Dispatchers.IO) {
+    ): List<ImageRecord> {
 
-        val results = mutableListOf<ImageRecord>()
+        return withContext(Dispatchers.IO) {
 
-        val baseDir =
-            context.getExternalFilesDir(null) ?: context.filesDir
+            val results = mutableListOf<ImageRecord>()
 
-        val outputDir = File(baseDir, "pdf_images")
+            val baseDir =
+                context.getExternalFilesDir(null) ?: context.filesDir
 
-        if (!outputDir.exists()) {
-            outputDir.mkdirs()
-        } else {
-            outputDir.listFiles()?.forEach {
-                if (it.isFile) it.delete()
+            val outputDir = File(baseDir, "pdf_images")
+
+            if (!outputDir.exists()) {
+                outputDir.mkdirs()
+            } else {
+                outputDir.listFiles()?.forEach {
+                    if (it.isFile) it.delete()
+                }
             }
-        }
 
-        val document = PDDocument.load(pdfFile)
+            val document = PDDocument.load(pdfFile)
 
-        try {
+            try {
 
-            var imageIndex = 1
+                var imageIndex = 1
 
-            for (pageIndex in 0 until document.numberOfPages) {
+                for (pageIndex in 0 until document.numberOfPages) {
 
-                val page = document.getPage(pageIndex)
-                val resources = page.resources
+                    val page = document.getPage(pageIndex)
+                    val resources = page.resources
 
-                for (name in resources.xObjectNames) {
+                    for (name in resources.xObjectNames) {
 
-                    val xObject: PDXObject =
-                        resources.getXObject(name)
+                        val xObject: PDXObject =
+                            resources.getXObject(name)
 
-                    if (xObject !is PDImageXObject) continue
+                        if (xObject !is PDImageXObject) continue
 
-                    val width = xObject.width
-                    val height = xObject.height
+                        val width = xObject.width
+                        val height = xObject.height
 
-                    val area = width.toLong() * height.toLong()
+                        val area = width.toLong() * height.toLong()
 
-                    if (width < 120 || height < 120) continue
-                    if (area < 100000L) continue
-
-                    try {
-
-                        // Detectar máscara de transparencia original
-                        val softMask = xObject.softMask
-                        val explicitMask = xObject.mask
-
-                        // PDFBox reconstruye la imagen y aplica:
-                        // SMask, Matte y máscaras compatibles.
-                        val extractedBitmap = xObject.image
-                            ?: continue
-
-                        // Garantizar formato ARGB de 32 bits
-                        val bitmap =
-                            if (extractedBitmap.config != Bitmap.Config.ARGB_8888) {
-                                extractedBitmap.copy(
-                                    Bitmap.Config.ARGB_8888,
-                                    true
-                                ) ?: continue
-                            } else {
-                                extractedBitmap
-                            }
-
-                        // Mantener habilitado el canal alfa
-                        bitmap.setHasAlpha(true)
-
-                        val file = File(
-                            outputDir,
-                            "img_$imageIndex.png"
+                        Log.d(
+                            "PDFIMG",
+                            "Pagina=${pageIndex + 1} " +
+                                "xObject=$name " +
+                                "${width}x${height} " +
+                                "area=$area"
                         )
 
-                        FileOutputStream(file).use { output ->
+                        // Mantener filtros originales
+                        if (width < 120 || height < 120) {
+                            continue
+                        }
 
-                            if (!bitmap.compress(
+                        if (area < 100000L) {
+                            continue
+                        }
+
+                        try {
+
+                            // Detectar máscaras originales
+                            val softMask = xObject.softMask
+                            val explicitMask = xObject.mask
+
+                            // Reconstruir imagen mediante PDFBox
+                            val extractedBitmap = xObject.image
+                                ?: continue
+
+                            // Garantizar ARGB_8888
+                            val bitmap =
+                                if (extractedBitmap.config != Bitmap.Config.ARGB_8888) {
+                                    extractedBitmap.copy(
+                                        Bitmap.Config.ARGB_8888,
+                                        true
+                                    ) ?: continue
+                                } else {
+                                    extractedBitmap
+                                }
+
+                            // Conservar transparencia y sombras suaves
+                            bitmap.setHasAlpha(true)
+
+                            // Guardar reconstrucción en PNG
+                            val file = File(
+                                outputDir,
+                                "img_$imageIndex.png"
+                            )
+
+                            FileOutputStream(file).use { output ->
+
+                                val saved = bitmap.compress(
                                     Bitmap.CompressFormat.PNG,
                                     100,
                                     output
                                 )
-                            ) {
-                                throw IllegalStateException(
-                                    "Error guardando ${file.name}"
-                                )
+
+                                if (!saved) {
+                                    throw IllegalStateException(
+                                        "No se pudo guardar ${file.name}"
+                                    )
+                                }
+
+                                output.flush()
                             }
 
-                            output.flush()
-                        }
+                            // Obtener dimensiones reales
+                            val finalWidth = bitmap.width
+                            val finalHeight = bitmap.height
 
-                        results.add(
-                            ImageRecord(
-                                id = imageIndex,
-                                page = pageIndex + 1,
-                                filePath = file.absolutePath,
-                                width = bitmap.width,
-                                height = bitmap.height,
-                                extension = "png"
+                            results.add(
+                                ImageRecord(
+                                    id = imageIndex,
+                                    page = pageIndex + 1,
+                                    filePath = file.absolutePath,
+                                    width = finalWidth,
+                                    height = finalHeight,
+                                    extension = "png"
+                                )
                             )
-                        )
 
-                        Log.d(
-                            "PDFIMG",
-                            """
-                            Imagen: ${file.name}
-                            Dimensiones: ${bitmap.width}x${bitmap.height}
-                            Configuración: ${bitmap.config}
-                            SMask: ${softMask != null}
-                            Máscara: ${explicitMask != null}
-                            Alpha habilitado: ${bitmap.hasAlpha()}
-                            Tamaño: ${file.length()}
-                            """.trimIndent()
-                        )
+                            Log.d(
+                                "PDFIMG",
+                                """
+                                Imagen: ${file.name}
+                                Pagina: ${pageIndex + 1}
+                                Dimensiones: ${finalWidth}x${finalHeight}
+                                Configuración: ${bitmap.config}
+                                SMask: ${softMask != null}
+                                Máscara: ${explicitMask != null}
+                                Alpha: ${bitmap.hasAlpha()}
+                                Tamaño: ${file.length()}
+                                """.trimIndent()
+                            )
 
-                        imageIndex++
+                            imageIndex++
 
-                    } catch (e: Exception) {
+                        } catch (e: Exception) {
 
-                        Log.e(
-                            "PDFIMG",
-                            "Error extrayendo imagen $name, página ${pageIndex + 1}",
-                            e
-                        )
+                            Log.e(
+                                "PDFIMG",
+                                "Error extrayendo imagen $name, página ${pageIndex + 1}",
+                                e
+                            )
+                        }
                     }
                 }
+
+            } finally {
+
+                document.close()
+
             }
 
-        } finally {
-            document.close()
+            results
         }
-
-        results
     }
 }
