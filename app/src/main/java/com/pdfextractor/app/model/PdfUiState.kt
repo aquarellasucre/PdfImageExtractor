@@ -24,5 +24,8 @@ data class PdfUiState(
 
     val selectedImage: ImageRecord? = null,
 
+    val exportedImagePath: String? = null,
+    val exportMessage: String? = null,
+
     val selectedSearchResult: SearchResult? = null
 )
