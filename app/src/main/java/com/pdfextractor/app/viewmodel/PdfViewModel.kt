@@ -50,7 +50,12 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openPdf(uri: Uri) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                error = null,
+                exportedImagePath = null,
+                exportMessage = null
+            )
             repository.copyPdfToCache(uri)
                 .onSuccess { file ->
                     _uiState.value = _uiState.value.copy(
@@ -62,6 +67,8 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
                         images = emptyList(),
                         selectedImageId = null,
                         selectedImage = null,
+                        exportedImagePath = null,
+                        exportMessage = null,
                         selectedSearchResult = null
                     )
                     loadDocument(file.absolutePath)
@@ -108,13 +115,20 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
     fun extractImages() {
         val path = _uiState.value.localPdfPath ?: return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                error = null,
+                exportedImagePath = null,
+                exportMessage = null
+            )
             try {
                 val images = imageExtractor.extractImages(File(path))
                 _uiState.value = _uiState.value.copy(
                     images = images,
                     selectedImageId = null,
                     selectedImage = null,
+                    exportedImagePath = null,
+                    exportMessage = null,
                     isLoading = false
                 )
             } catch (e: Exception) {
@@ -138,7 +152,9 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value =
             _uiState.value.copy(
                 selectedImageId = imageId,
-                selectedImage = image
+                selectedImage = image,
+                exportedImagePath = null,
+                exportMessage = null
             )
     }
 
@@ -149,7 +165,11 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
             ?: return
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                error = null,
+                exportMessage = null
+            )
             try {
                 val savedPath = withContext(Dispatchers.IO) {
                     val source = File(selected.filePath)
@@ -173,6 +193,8 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
 
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
+                    exportedImagePath = savedPath,
+                    exportMessage = "Imagen guardada en: $savedPath",
                     error = null
                 )
             } catch (e: Exception) {
