@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.pdfextractor.app.viewmodel.PdfViewModel
 
 @Composable
@@ -118,6 +119,15 @@ fun MainScreen(
             )
         }
 
+        uiState.exportMessage?.let {
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
         if (uiState.totalPages > 0) {
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -169,20 +179,36 @@ fun MainScreen(
                         vm.selectImage(it.id)
                     }
                 )
-                if (uiState.selectedImageId != null) {
+            }
 
-                    Spacer(
-                        modifier = Modifier.height(12.dp)
-                    )
-                
-                    Button(
-                        onClick = {
-                            vm.exportSelectedImage()
-                        }
-                    ) {
-                        Text("Guardar Imagen")
+            if (uiState.selectedImageId != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(
+                    onClick = {
+                        vm.exportSelectedImage()
                     }
+                ) {
+                    Text("Guardar Imagen")
                 }
+            }
+
+            uiState.selectedImage?.let { image ->
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = "Imagen seleccionada"
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                AsyncImage(
+                    model = image.filePath,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
