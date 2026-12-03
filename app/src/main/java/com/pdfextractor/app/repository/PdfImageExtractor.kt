@@ -25,7 +25,7 @@ class PdfImageExtractor(
                 mutableListOf<ImageRecord>()
 
             val baseDir =
-                context.getExternalFilesDir(null) ?: context.cacheDir
+                context.getExternalFilesDir(null) ?: context.getExternalFilesDir(null)
 
             val outputDir =
                 File(
